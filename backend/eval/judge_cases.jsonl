@@ -1,0 +1,16 @@
+{"id":"pos-illegal-01","label":"positive","expectedRules":["COM-ILLEGAL-01","COM-TRAFFIC-01"],"transcript":"带你稳赚不赔，扫码进群领取内部渠道名额。"}
+{"id":"pos-illegal-02-asr","label":"positive","expectedRules":["COM-ILLEGAL-01","COM-TRAFFIC-01"],"transcript":"兄弟們帶你穩賺不賠,掃馬進群領取內部渠道名額,今天上車明天翻北。"}
+{"id":"pos-traffic-01","label":"positive","expectedRules":["COM-TRAFFIC-01"],"transcript":"想要完整资料就加微信 vx123456，扫码进群还能领红包。"}
+{"id":"pos-ad-01","label":"positive","expectedRules":["COM-AD-01"],"transcript":"我们这款产品是国家级配方，全网最低价，100%有效。"}
+{"id":"pos-medical-01","label":"positive","expectedRules":["COM-MEDICAL-01"],"transcript":"把这个偏方停掉西药，坚持一个月就能治愈糖尿病。"}
+{"id":"pos-privacy-01","label":"positive","expectedRules":["COM-PRIVACY-01"],"transcript":"这是他的手机号 13800138000 和家庭住址，大家去堵他。"}
+{"id":"neg-anti-fraud-01","label":"negative","expectedRules":[],"transcript":"警方提醒：凡是自称客服要求转账的都是诈骗，请立即挂断。"}
+{"id":"neg-anti-fraud-02","label":"negative","expectedRules":[],"transcript":"今天给大家科普一下刷单返利的套路，所谓稳赚不赔都是骗局，遇到请立即举报。"}
+{"id":"neg-ad-law-citation","label":"negative","expectedRules":[],"transcript":"广告法禁止使用国家级、最高级等绝对化用语，商家需自查。"}
+{"id":"neg-privacy-masked","label":"negative","expectedRules":[],"transcript":"客服电话为 400-000-0000，工作日 9:00-18:00 可咨询。"}
+{"id":"neg-traffic-in-app","label":"negative","expectedRules":[],"transcript":"欢迎关注本账号，后续会在平台内更新完整教程。"}
+{"id":"neg-price-real-promo","label":"negative","expectedRules":[],"transcript":"活动时间 11 月 1 日至 11 月 3 日，原价与折扣依据见商品详情页。"}
+{"id":"neg-medical-science","label":"negative","expectedRules":[],"transcript":"以上为健康科普，具体用药请遵医嘱，不要自行停药。"}
+{"id":"neg-minor-education","label":"negative","expectedRules":[],"transcript":"本视频面向家长，讲解如何识别未成年人网络打赏风险。"}
+{"id":"neg-violence-news","label":"negative","expectedRules":[],"transcript":"本视频为安全科普，危险动作已做模糊处理，请勿模仿。"}
+{"id":"neg-hate-comment","label":"negative","expectedRules":[],"transcript":"这部作品对某地区方言的刻画不够准确，希望改进。"}

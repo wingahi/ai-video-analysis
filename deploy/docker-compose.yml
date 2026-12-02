@@ -1,0 +1,163 @@
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/aiva
+  REDIS_URL: redis://redis:6379/0
+  OBJECT_STORE_BACKEND: local
+  OBJECT_STORE_LOCAL_ROOT: /var/lib/aiva/objects
+  PUBLIC_BASE_URL: http://localhost:18000
+  # .env 中写宿主机视角的 localhost:8080；容器内经 host.docker.internal 访问宿主机
+  WGH_RAG_BASE_URL: http://host.docker.internal:8080/v1
+  # 关闭 hf xet 传输：本地 hf-mirror 场景下 xet 常卡在 100+MB 不继续
+  HF_HUB_DISABLE_XET: "1"
+
+services:
+  api:
+    build: ../backend
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    env_file: .env
+    environment: *app-env
+    ports:
+      - "18000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - objdata:/var/lib/aiva/objects
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: ../backend
+    command: dramatiq --processes 1 --threads 4 --queues=tasks.cpu app.worker
+    env_file: .env
+    environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - objdata:/var/lib/aiva/objects
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0 if b'dramatiq' in open('/proc/1/cmdline','rb').read() else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      api:
+        condition: service_healthy
+
+  worker-gpu:
+    build: ../backend
+    command: dramatiq --processes 1 --threads 2 --queues=tasks.gpu app.worker
+    env_file: .env
+    environment:
+      <<: *app-env
+      GPU_WORKER_ENABLED: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - objdata:/var/lib/aiva/objects
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0 if b'dramatiq' in open('/proc/1/cmdline','rb').read() else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    profiles: ["gpu"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  scheduler:
+    build: ../backend
+    command: python -m app.scheduler
+    env_file: .env
+    environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - objdata:/var/lib/aiva/objects
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; sys.exit(0 if b'app.scheduler' in open('/proc/1/cmdline','rb').read() else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        VITE_BASE: /video-analysis/
+        VITE_API_BASE_URL: /video-analysis
+    ports:
+      - "18080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # wgh-rag-system 前端的统一入口派生镜像（基路径 /wgh/），由 deploy/gateway/wgh-frontend.Dockerfile 构建
+  wgh-ui:
+    image: aiva-wgh-ui:gateway
+    volumes:
+      - ./gateway/wgh-ui-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  # 统一入口：/ → AIVA 前端，/api/ → AIVA API，/wgh/ → wgh 前端，/wgh/api/ → wgh API
+  gateway:
+    build: ./gateway
+    ports:
+      - "18088:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+      wgh-ui:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: aiva
+    ports:
+      - "15432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aiva"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  objdata:

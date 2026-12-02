@@ -1,0 +1,10 @@
+{
+  "dataset_id": "evalds_replace_with_real_dataset_id",
+  "backbone": "video-swin-tiny",
+  "epochs": 10,
+  "learning_rate": 5e-5,
+  "batch_size": 4,
+  "seed": 42,
+  "output_dir": "var/training",
+  "notes": "P2-B scaffold example; no training backend is configured"
+}
